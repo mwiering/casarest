@@ -13,5 +13,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build GCC container and show compiler diagnostics
-        run: docker build --progress=plain --file docker/gcc.docker .
+      - uses: docker/setup-buildx-action@v4
+      - name: Build and cache casacore
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/gcc.docker
+          target: casacore-base
+          cache-from: type=gha,scope=casarest-gcc-casacore
+          cache-to: type=gha,scope=casarest-gcc-casacore,mode=max,ignore-error=true
+      - name: Build GCC container and run tests
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/gcc.docker
+          target: casarest
+          cache-from: type=gha,scope=casarest-gcc-casacore

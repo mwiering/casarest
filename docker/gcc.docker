@@ -1,4 +1,4 @@
-FROM ubuntu:24.04
+FROM ubuntu:24.04 AS casacore-base
 RUN export DEBIAN_FRONTEND=noninteractive \
     && apt-get update \
     && apt-get install -y \
@@ -38,9 +38,6 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     && tar xfz /WSRT_Measures.ztar \
     && rm /WSRT_Measures.ztar 
 
-ADD . /code
-RUN mkdir /code/build
-
 # build the required version of casacore from source
 WORKDIR  /usr/local/share/casacore/
 RUN wget https://github.com/casacore/casacore/archive/v3.9.0.tar.gz
@@ -56,13 +53,14 @@ RUN make -j4
 RUN make install
 
 # now build and test casarest
-
+FROM casacore-base AS casarest
+COPY . /code
 WORKDIR /code/build
 RUN cmake .. -DBUILD_TESTING=ON -DCMAKE_CXX_FLAGS=-Wno-deprecated-declarations
-RUN make -j 4 > /tmp/casarest-gcc.log 2>&1 || { \
-      grep -inE -m 20 -B 3 -A 5 'error:|undefined reference|killed|terminated' /tmp/casarest-gcc.log || true; \
+RUN make -k -j 4 > /tmp/casarest-gcc.log 2>&1 || { \
+      grep -inE -m 40 -B 3 -A 5 'error:|undefined reference|killed|terminated' /tmp/casarest-gcc.log || true; \
       tail -n 60 /tmp/casarest-gcc.log; \
       exit 1; \
     }
-RUN make test
+RUN ctest --output-on-failure
 RUN make install
