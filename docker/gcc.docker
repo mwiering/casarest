@@ -58,7 +58,11 @@ RUN make install
 # now build and test casarest
 
 WORKDIR /code/build
-RUN cmake .. -DBUILD_TESTING=ON
-RUN make -j 4
+RUN cmake .. -DBUILD_TESTING=ON -DCMAKE_CXX_FLAGS=-Wno-deprecated-declarations
+RUN make -j 4 > /tmp/casarest-gcc.log 2>&1 || { \
+      grep -inE -m 20 -B 3 -A 5 'error:|undefined reference|killed|terminated' /tmp/casarest-gcc.log || true; \
+      tail -n 60 /tmp/casarest-gcc.log; \
+      exit 1; \
+    }
 RUN make test
 RUN make install
