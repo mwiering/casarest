@@ -3,9 +3,7 @@ name: ci
 on:
   push:
     branches:
-      - 'master'
-    tags:
-      - '*'
+      - 'ci/casarest-pr-matrix'
   pull_request:
     branches:
       - 'master'
@@ -14,6 +12,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         compiler: [gcc, clang]
     steps:
