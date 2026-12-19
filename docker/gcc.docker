@@ -56,11 +56,12 @@ RUN make install
 FROM casacore-base AS casarest
 COPY . /code
 WORKDIR /code/build
-RUN cmake .. -DBUILD_TESTING=ON -DCMAKE_CXX_FLAGS=-Wno-deprecated-declarations
+RUN cmake .. -DBUILD_TESTING=ON -DCMAKE_CXX_FLAGS=-Wdeprecated-declarations
 RUN make -k -j 4 > /tmp/casarest-gcc.log 2>&1 || { \
       grep -inE -m 40 -B 3 -A 5 'error:|undefined reference|killed|terminated' /tmp/casarest-gcc.log || true; \
       tail -n 60 /tmp/casarest-gcc.log; \
       exit 1; \
     }
+RUN grep -E 'warning:.*\[-Wdeprecated-declarations\]' /tmp/casarest-gcc.log | sort -u
 RUN ctest --output-on-failure
 RUN make install
